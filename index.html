@@ -656,9 +656,17 @@ async function toPDF(cvs){
  return new Blob(P,{type:'application/pdf'});
 }
 async function pdfOut0(title,sub,rows,fn){
- try{const dl=window.claude?await claude.use('downloads'):null;
-  if(!dl){say('التصدير المباشر غير متاح هنا. استعمل Export ثم PDF من قائمة الصفحة.');return}
-  say('جارٍ إعداد الملف…',1);const b=await toPDF(await drawDoc(title,sub,rows));await dl.save({filename:fn,data:b});say('تم الحفظ.')}
+ try{
+  say('جارٍ إعداد الملف…',1);
+  const b=await toPDF(await drawDoc(title,sub,rows));
+  const dl=window.claude?await claude.use('downloads').catch(()=>null):null;
+  if(dl){await dl.save({filename:fn,data:b});say('تم الحفظ.');return}
+  const f=new File([b],fn,{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})&&/Android|iPhone|iPad/i.test(navigator.userAgent)){
+   try{await navigator.share({files:[f],title:fn});say('تمت المشاركة.');return}catch(e){if(e&&e.name=='AbortError'){say('أُلغيت المشاركة.');return}}
+  }
+  const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),60000);say('تم تنزيل الملف.')}
  catch(e){say(e&&e.code=='declined'?'أُلغي الحفظ.':'تعذّر التصدير'+(e&&e.message?': '+e.message:'.'))}
 }
 function expRpt(id){const s=S.students.find(x=>x.id==id),d=rptDoc(s,rmn);pdfOut(d.title,d.sub,d.rows,('تقرير-'+s.name+'-'+rmn+'.pdf').replace(/\s+/g,'-'))}
