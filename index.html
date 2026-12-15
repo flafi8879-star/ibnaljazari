@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <title>مدرسة ابن الجزري القرآنية</title>
 <meta name="claude:search" content="برنامج لإدارة مدرسة قرآنية باسم ابن الجزري. يدخل المشرف لإدارة الحلقات والأساتذة والطلاب، ويدخل كل أستاذ لتسجيل حضور طلاب حلقته وتسميعهم وتقديرهم. يشبه برامج إدارة الكتاتيب وحلقات تحفيظ القرآن، وفيه اشتراكات شهرية واختبارات وشهادات ودفتر قابل للطباعة وصلاحيات يحددها المشرف ورسائل SMS للأولياء ودردشة داخلية وأرشيف تقارير قابل للبحث، بألوان خضراء وذهبية.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f2d36">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@400;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -767,6 +770,7 @@ const sessV6=sessV;sessV=function(){return im('r','قراءة القرآن')+ses
 const render6=render;render=function(){render6();
  if(U&&U.role=='sup'&&tab=='dash'&&!rpt&&!pid&&!tpid){const v=document.querySelector('.view');if(v)v.insertAdjacentHTML('beforeend',im('q','معيّة الله فوق الكرب فاصبر'))}};
 render();
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 </script>
 </body>
 </html>
