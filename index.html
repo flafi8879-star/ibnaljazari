@@ -836,8 +836,8 @@ btn.onclick=()=>{const d=document.createElement('div');d.style.cssText='position
   const key=v('ck'),j=await post('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+key,{email:v('ce'),password:v('cp'),returnSecureToken:true});
   C={url:v('cu').replace(/\/+$/,''),key,rt:j.refreshToken};tok='';
   const R=await api('GET')||{};
-  if(!Object.keys(R).length){if(!q('cm').checked)throw new Error('السحابة فارغة: اربط هاتف المشرف أولًا');base={}}
-  else{S=unflat(R);base=R;save();U=null;render()}
+  if(q('cm').checked){if(!(S.students||[]).length&&!confirm('لا يوجد طلاب في هذا الهاتف. هل تريد رفع بياناته رغم ذلك؟'))throw new Error('أُلغي الربط');base=R}
+  else{if(!Object.keys(R).some(k=>k.indexOf('teachers|')==0))throw new Error('لا توجد بيانات في السحابة: اربط هاتف المشرف أولًا');S=unflat(R);base=R;save();U=null;render()}
   put(CK,C);put(BK,base);d.remove();start();
  }catch(e){C=old;tok='';q('cx').textContent=e.message}};
 };
