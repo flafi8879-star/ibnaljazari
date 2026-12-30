@@ -780,5 +780,69 @@ const render6=render;render=function(){render6();
 render();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 </script>
+<script>
+/* مزامنة سحابية: Firebase Realtime Database */
+(function(){
+const CK='jz_cfg',BK='jz_base',LISTS=['teachers','halaqat','students','logs','subs','exams','pm','gc','arc'],META=['sup','fee','dp'];
+const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let C=read(CK),base=read(BK)||{},tok='',exp=0,es=null,chain=Promise.resolve(),dirty=0;
+const kid=(c,x)=>c+'|'+(c=='logs'?x.sid+'_'+x.d:c=='subs'?x.sid+'_'+x.m:c=='arc'?x.k:x.id);
+function flat(o){const f={};LISTS.forEach(c=>(o[c]||[]).forEach(x=>f[kid(c,x)]=JSON.stringify(x)));
+ META.forEach(k=>{if(o[k]!==undefined)f['meta|'+k]=JSON.stringify(o[k])});
+ Object.keys(o.gs||{}).forEach(k=>f['gs|'+k]=JSON.stringify(o.gs[k]));return f}
+function unflat(f){const o={n:S.n,gs:{}};LISTS.forEach(c=>o[c]=[]);
+ for(const k in f){const i=k.indexOf('|'),c=k.slice(0,i),id=k.slice(i+1),v=JSON.parse(f[k]);
+  if(c=='meta')o[id]=v;else if(c=='gs')o.gs[id]=v;else if(o[c]){if(c=='students')v.mem=v.mem||{};o[c].push(v)}}
+ LISTS.forEach(c=>o[c].sort((a,b)=>String(a.d||'').localeCompare(String(b.d||''))||(a.id||0)-(b.id||0)));return o}
+function diff(){const f=flat(S),p={};for(const k in f)if(f[k]!==base[k])p[k]=f[k];for(const k in base)if(!(k in f))p[k]=null;return p}
+/* معرّفات فريدة حتى لا يتصادم هاتفان */
+const uid=()=>{if(C)S.n=Math.max(S.n||0,Date.now()*1000+Math.floor(Math.random()*1000))};
+document.addEventListener('click',uid,true);
+async function post(url,body){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error&&j.error.message||r.status);return j}
+async function token(){if(tok&&Date.now()<exp)return tok;
+ const j=await post('https://securetoken.googleapis.com/v1/token?key='+C.key,{grant_type:'refresh_token',refresh_token:C.rt});
+ tok=j.id_token;exp=Date.now()+3e6;return tok}
+async function api(method,body){const r=await fetch(C.url+'/school.json?auth='+await token(),{method,body:body&&JSON.stringify(body)});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+const status=t=>{btn.textContent=t};
+const run=fn=>chain=chain.then(fn).then(()=>status('متصل'),()=>status('غير متزامن'));
+async function push(){const p=diff();if(!Object.keys(p).length)return;await api('PATCH',p);
+ for(const k in p)if(p[k]===null)delete base[k];else base[k]=p[k];put(BK,base)}
+function paint(){const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){dirty=1;return}dirty=0;render()}
+async function pull(){const R=await api('GET')||{};if(!Object.keys(R).length)return;
+ const p=diff(),m=Object.assign({},R);for(const k in p)if(p[k]===null)delete m[k];else m[k]=p[k];
+ const changed=JSON.stringify(unflat(m))!==JSON.stringify(unflat(flat(S)));
+ base=R;put(BK,base);if(changed){S=unflat(m);uid();save();paint()}await push()}
+let t;const later=()=>{clearTimeout(t);t=setTimeout(()=>run(pull),300)};
+async function listen(){if(es)es.close();es=new EventSource(C.url+'/school.json?auth='+await token());
+ es.addEventListener('put',later);es.addEventListener('patch',later);
+ es.addEventListener('auth_revoked',()=>{tok='';listen()})}
+function start(){uid();run(pull);listen().catch(()=>status('غير متزامن'))}
+setInterval(()=>{if(!C)return;if(Object.keys(diff()).length)run(push);if(dirty)paint()},1500);
+setInterval(()=>{if(C){tok='';listen().catch(()=>{})}},3e6);
+addEventListener('online',()=>{if(C)start()});
+document.addEventListener('visibilitychange',()=>{if(C&&!document.hidden)start()});
+
+const btn=document.createElement('button');btn.className='noprint';
+btn.style.cssText='position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:999;padding:8px 14px;border-radius:20px;border:1px solid #0b5d43;background:#fff;color:#0b5d43;font:inherit';
+status(C?'…':'ربط الهاتف');document.body.appendChild(btn);
+btn.onclick=()=>{const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:1000;background:#0008;display:flex;align-items:center;justify-content:center;padding:16px';
+ const inp=(id,ph,type)=>`<input id="${id}" type="${type||'text'}" placeholder="${ph}" dir="ltr" style="width:100%;box-sizing:border-box;margin:5px 0;padding:10px;font-size:16px">`;
+ d.innerHTML=`<div style="background:#fff;color:#111;border-radius:14px;padding:16px;width:100%;max-width:360px"><b>ربط الهاتف بالسحابة</b>${inp('cu','Database URL')}${inp('ck','Web API Key')}${inp('ce','Email','email')}${inp('cp','Password','password')}<label style="display:block;margin:8px 0"><input type="checkbox" id="cm"> هذا هاتف المشرف (ارفع بياناتي لأول مرة)</label><div id="cx" style="color:#b00"></div><button id="cg" class="btn">ربط</button> <button id="cc" class="btn">إغلاق</button></div>`;
+ document.body.appendChild(d);const q=i=>d.querySelector('#'+i),v=i=>q(i).value.trim();
+ if(C){q('cu').value=C.url;q('ck').value=C.key}
+ q('cc').onclick=()=>d.remove();
+ q('cg').onclick=async()=>{const old=C;q('cx').textContent='جارٍ الربط…';try{
+  const key=v('ck'),j=await post('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+key,{email:v('ce'),password:v('cp'),returnSecureToken:true});
+  C={url:v('cu').replace(/\/+$/,''),key,rt:j.refreshToken};tok='';
+  const R=await api('GET')||{};
+  if(!Object.keys(R).length){if(!q('cm').checked)throw new Error('السحابة فارغة: اربط هاتف المشرف أولًا');base={}}
+  else{S=unflat(R);base=R;save();U=null;render()}
+  put(CK,C);put(BK,base);d.remove();start();
+ }catch(e){C=old;tok='';q('cx').textContent=e.message}};
+};
+if(C)start();
+})();
+</script>
 </body>
 </html>
